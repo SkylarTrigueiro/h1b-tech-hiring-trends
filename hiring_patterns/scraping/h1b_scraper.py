@@ -1,4 +1,4 @@
-from html_table_parser import HTMLTableParser
+from hiring_patterns.scraping.html_table_parser import HTMLTableParser
 import pandas as pd
 
 class H1B_Scraper():
