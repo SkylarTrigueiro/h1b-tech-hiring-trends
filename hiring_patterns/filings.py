@@ -9,11 +9,10 @@ from concurrent.futures import ThreadPoolExecutor
 import pandas as pd
 
 from hiring_patterns.config import PROCESSED_DATA_DIR
-from hiring_patterns.dataset import ROLES, title_map
 from hiring_patterns.extract import PARQUET_DIR
 
 OUTPUT = PROCESSED_DATA_DIR / "lca_filings.parquet"
-FIRST_DATE = "2015-01-01"
+FIRST_DATE = "2014-10-01"  # start of fiscal year 2015
 
 # Checked in order; the first match wins, so each filing has exactly one role.
 ROLE_PATTERNS = {
@@ -33,6 +32,24 @@ ROLE_PATTERNS = {
 }
 # Titles also common outside computing (biology, manufacturing): require SOC group 15.
 AMBIGUOUS = r"\b(?:APPLIED|RESEARCH) SCIENTIST|\bMEMBER OF TECH|\bPRODUCTION ENG"
+
+# Columns published in the final table. Case numbers are dropped after removing repeats: they
+# identify single filings, are not used in the analysis and make up much of the file size.
+KEEP = [
+    "submitted",
+    "fiscal_year",
+    "case_status",
+    "role",
+    "job_title",
+    "soc_code",
+    "employer",
+    "city",
+    "state",
+    "full_time",
+    "new_employment",
+    "annual_wage",
+    "wage_level",
+]
 
 PER_YEAR = {"Year": 1, "Month": 12, "Bi-Weekly": 26, "Week": 52, "Hour": 2080}
 
@@ -122,12 +139,6 @@ def classify(title: pd.Series, soc_code: pd.Series) -> pd.Series:
     return role.mask(drop & role.isin(["Applied / Research Scientist", "Newer Software Titles"]))
 
 
-def original_role(title: pd.Series) -> pd.Series:
-    """The role under the 2021 version of this project, which searched exact titles."""
-    exact = {spelling: role for role in ROLES for spelling in title_map(role)}
-    return title.fillna("").str.upper().str.strip().map(exact).astype("string")
-
-
 def latest_decision(cases: pd.DataFrame) -> pd.DataFrame:
     """Keep each case once. Some quarterly files are cumulative, and a certified case can
     reappear as withdrawn."""
@@ -138,8 +149,7 @@ def latest_decision(cases: pd.DataFrame) -> pd.DataFrame:
 def load(path) -> pd.DataFrame:
     df = pd.read_parquet(path)
     df["role"] = classify(clean_title(df["job_title"]), df["soc_code"])
-    df["original_role"] = original_role(df["job_title"])
-    return df[df["role"].notna() | df["original_role"].notna()]
+    return df[df["role"].notna()]
 
 
 def tidy(df: pd.DataFrame) -> pd.DataFrame:
@@ -164,7 +174,9 @@ def build() -> pd.DataFrame:
         parts = list(pool.map(load, sorted(PARQUET_DIR.glob("*.parquet"))))
     df = latest_decision(tidy(pd.concat(parts, ignore_index=True)))
     df = df[df["submitted"] >= FIRST_DATE]
-    return df.sort_values(["submitted", "case_number"]).reset_index(drop=True)
+    df["fiscal_year"] = df["submitted"].dt.year + (df["submitted"].dt.month >= 10)
+    df = df.sort_values(["submitted", "case_number"]).reset_index(drop=True)
+    return df[KEEP]
 
 
 def main() -> None:

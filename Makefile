@@ -1,12 +1,18 @@
-.PHONY: requirements data test lint format
+.PHONY: requirements data figures test lint format
 
 ## Install dependencies
 requirements:
 	uv sync
 
-## Rebuild data/processed from data/raw
+## Rebuild the dataset from the official files (downloads 3.5 GB the first time)
 data:
-	uv run python -m hiring_patterns.dataset
+	uv run python -m hiring_patterns.download
+	uv run python -m hiring_patterns.extract
+	uv run python -m hiring_patterns.filings
+
+## Redraw every chart
+figures:
+	uv run python -m hiring_patterns.plots
 
 test:
 	uv run pytest

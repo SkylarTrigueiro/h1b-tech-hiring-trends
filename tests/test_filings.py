@@ -1,14 +1,7 @@
 import pandas as pd
 import pytest
-from hiring_patterns.config import PROCESSED_DATA_DIR
-from hiring_patterns.filings import (
-    OUTPUT,
-    classify,
-    clean_title,
-    latest_decision,
-    original_role,
-    tidy,
-)
+from hiring_patterns.extract import match_columns
+from hiring_patterns.filings import classify, clean_title, latest_decision, tidy
 
 
 def role_of(title, soc="15-1252.00"):
@@ -30,15 +23,15 @@ def test_each_title_gets_one_role(title, role):
     assert role_of(title) == role
 
 
-def test_ambiguous_titles_need_a_computing_occupation():
-    assert pd.isna(role_of("Research Scientist", soc="19-1042.00"))
-    assert pd.isna(role_of("Emaildata Sciences Clerk", soc="43-0000.00"))
+@pytest.mark.parametrize("title", ["Research Scientist", "Production Engineer"])
+def test_ambiguous_titles_need_a_computing_occupation(title):
+    assert pd.isna(role_of(title, soc="19-1042.00"))
+    assert not pd.isna(role_of(title))
 
 
-def test_original_role_matches_exact_titles_only():
-    roles = original_role(pd.Series(["Sr. Data Scientist", "Data Scientist, Analytics"]))
-    assert roles[0] == "Data Scientist"
-    assert pd.isna(roles[1])
+def test_unrelated_titles_are_left_out():
+    assert pd.isna(role_of("Accountant"))
+    assert pd.isna(role_of("Email Campaign Manager"))  # contains the letters "ai" and "ml"
 
 
 def test_repeated_case_keeps_latest_decision():
@@ -68,14 +61,6 @@ def test_tidy_normalizes_values():
     assert row["annual_wage"] == 104_000
 
 
-@pytest.mark.skipif(not OUTPUT.exists(), reason="run hiring_patterns.filings first")
-def test_official_data_agrees_with_scraped_data():
-    filings = pd.read_parquet(OUTPUT)
-    assert filings["case_number"].is_unique
-    dates = filings.loc[filings["original_role"] == "Data Scientist", "submitted"]
-    official = dates.dt.year.value_counts()
-    scraped = pd.read_csv(
-        PROCESSED_DATA_DIR / "h1bDataScientistCleaned.csv", parse_dates=["submitDate"]
-    )["submitDate"].dt.year.value_counts()
-    for year, count in scraped.items():
-        assert official[year] == pytest.approx(count, rel=0.05)
+def test_missing_source_column_is_an_error():
+    with pytest.raises(ValueError, match="case_number"):
+        match_columns({"A": "JOB_TITLE"})

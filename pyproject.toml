@@ -5,20 +5,15 @@ build-backend = "flit_core.buildapi"
 [project]
 name = "hiring_patterns"
 version = "0.1.0"
-description = "How data science hiring changed from 2015 through 2020, seen through H-1B filings."
+description = "How data science hiring has changed since 2015, seen through 1.6 million H-1B filings."
 authors = [{ name = "Skylar Trigueiro" }]
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "beautifulsoup4",
     "lxml",
     "matplotlib",
-    "openpyxl",
     "pandas",
-    "pmdarima",
     "pyarrow>=27.0.0",
-    "scikit-learn",
-    "seaborn",
 ]
 
 [dependency-groups]
@@ -28,7 +23,6 @@ dev = ["jupyterlab", "nbconvert", "pytest", "ruff"]
 line-length = 99
 src = ["hiring_patterns"]
 include = ["pyproject.toml", "hiring_patterns/**/*.py", "tests/**/*.py"]
-extend-exclude = ["hiring_patterns/scraping"]  # third-party code
 
 [tool.ruff.lint]
 extend-select = ["I"]

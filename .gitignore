@@ -189,5 +189,5 @@ cython_debug/
 .pypirc
 
 
-# Official source files, fetched by hiring_patterns.download
+# Official source files (3.5 GB), fetched by hiring_patterns.download
 /data/external/
