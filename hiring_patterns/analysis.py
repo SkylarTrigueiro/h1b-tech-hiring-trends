@@ -4,7 +4,7 @@ import pandas as pd
 
 from hiring_patterns.companies import MAIN_COMPANIES, PARENTS, add_companies
 from hiring_patterns.config import RAW_DATA_DIR
-from hiring_patterns.filings import OUTPUT
+from hiring_patterns.filings import OUTPUT, PLAUSIBLE_WAGE
 
 # Withdrawn-after-certification filings count: recent years have had less time to withdraw.
 CERTIFIED = ("Certified", "Certified-withdrawn")
@@ -15,7 +15,6 @@ DATA_ROLES = [
     "Data Analyst",
     "Applied / Research Scientist",
 ]
-PLAUSIBLE_WAGE = (30_000, 1_000_000)  # outside this, the pay unit is usually misreported
 
 
 def load() -> pd.DataFrame:

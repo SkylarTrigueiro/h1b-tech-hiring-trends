@@ -74,7 +74,12 @@ def plot_roles(filings: pd.DataFrame):
     axes[0].set_yticks(range(0, 12_001, 4_000))
     axes[0].yaxis.set_major_formatter(lambda v, _: f"{v / 1000:.0f}K" if v else "0")
     fig.subplots_adjust(left=0.045, right=0.985, top=0.70, bottom=0.17, wspace=0.12)
-    header(fig, "Visa filings for data roles", "Filings per fiscal year (October to September)")
+    header(
+        fig,
+        "Visa filings for data roles",
+        "Filings per fiscal year (October to September)",
+        "FY2026 is 1% to 2% short: its last week of filings is not published yet.",
+    )
     return fig
 
 

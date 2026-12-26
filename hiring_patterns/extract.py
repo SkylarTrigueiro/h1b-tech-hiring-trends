@@ -41,6 +41,7 @@ COLUMNS = {
     "change_employer": ["CHANGE_EMPLOYER"],
     "amended_petition": ["AMENDED_PETITION"],
     "employer": ["EMPLOYER_NAME"],
+    "employer_fein": ["EMPLOYER_FEIN"],  # tax ID, FY2024 onward; used to check name cleaning
     "naics_code": ["NAIC_CODE", "NAICS_CODE"],
     "city": ["WORKSITE_CITY", "WORKSITE_CITY_1"],
     "state": ["WORKSITE_STATE", "WORKSITE_STATE_1"],
@@ -56,6 +57,7 @@ OPTIONAL = {
     "new_concurrent_employment",
     "change_employer",
     "amended_petition",
+    "employer_fein",
     "wage_to",
     "wage_level",
 }
