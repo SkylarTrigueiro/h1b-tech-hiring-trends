@@ -188,3 +188,6 @@ cython_debug/
 # PyPI configuration file
 .pypirc
 
+
+# Official source files, fetched by hiring_patterns.download
+/data/external/
