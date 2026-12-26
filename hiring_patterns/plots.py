@@ -145,19 +145,32 @@ def plot_states(filings: pd.DataFrame):
 
 
 def plot_employers(filings: pd.DataFrame):
-    counts = analysis.top_employers(analysis.data_roles(filings), 2026)
-    fig, ax = plt.subplots(figsize=(9, 5.2))
-    ax.barh(counts.index, counts, color=BLUE, height=0.55)
-    ax.bar_label(ax.containers[0], fmt="{:,.0f}", padding=5)
+    counts = analysis.top_parents(analysis.data_roles(filings), 2026)
+    main, owned = counts["Main company"], counts["Owned companies"]
+    fig, ax = plt.subplots(figsize=(9, 5.4))
+    bar = {"height": 0.55, "edgecolor": "white", "linewidth": 1.5}
+    ax.barh(counts.index, main, color=BLUE, label="Main company", **bar)
+    ax.barh(counts.index, owned, left=main, color=ORANGE, label="Companies it owns", **bar)
+    for row, total in enumerate(main + owned):
+        ax.text(total + 25, row, f"{total:,}", va="center")
     ax.invert_yaxis()
     ax.set_xticks([])
     ax.spines["bottom"].set_visible(False)
     ax.tick_params(axis="y", labelcolor=INK)
-    fig.subplots_adjust(left=0.2, right=0.93, top=0.84, bottom=0.07)
+    fig.subplots_adjust(left=0.16, right=0.93, top=0.80, bottom=0.07)
+    fig.legend(
+        loc="upper left",
+        bbox_to_anchor=(0.012, 0.88),
+        ncols=2,
+        frameon=False,
+        handlelength=1,
+        handleheight=1,
+        columnspacing=1.4,
+    )
     header(
         fig,
-        "Employers filing for the most data roles",
-        "Filings in FY2026, with subsidiaries combined",
+        "Parent companies filing for the most data roles",
+        "Filings in FY2026, for example LinkedIn within Microsoft and Waymo within Alphabet",
     )
     return fig
 

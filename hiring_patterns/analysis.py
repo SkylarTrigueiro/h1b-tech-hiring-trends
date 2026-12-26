@@ -2,6 +2,7 @@
 
 import pandas as pd
 
+from hiring_patterns.companies import MAIN_COMPANIES, PARENTS, add_companies
 from hiring_patterns.config import RAW_DATA_DIR
 from hiring_patterns.filings import OUTPUT
 
@@ -15,28 +16,6 @@ DATA_ROLES = [
     "Applied / Research Scientist",
 ]
 PLAUSIBLE_WAGE = (30_000, 1_000_000)  # outside this, the pay unit is usually misreported
-
-# Employers file through many legal entities; these are the largest ones worth combining.
-EMPLOYERS = {
-    "Amazon": r"\bAMAZON",
-    "Meta": r"\bMETA PLATFORMS|\bFACEBOOK",
-    "Google": r"\bGOOGLE\b",
-    "Apple": r"^APPLE INC",
-    "Microsoft": r"^MICROSOFT",
-    "Walmart": r"^WAL ?MART",
-    "Capital One": r"^CAPITAL ONE",
-    "TikTok / ByteDance": r"\bTIKTOK\b|\bBYTEDANCE\b|^TT COMMERCE",
-    "CVS Health": r"^CVS|^CAREMARK|^AETNA",
-    "Deloitte": r"^DELOITTE",
-    "JPMorgan Chase": r"^JP ?MORGAN",
-    "LinkedIn": r"^LINKEDIN",
-    "Adobe": r"^ADOBE",
-    "Tesla": r"^TESLA",
-    "Fidelity": r"^FIDELITY TECHNOLOGY",
-    "PayPal": r"^PAYPAL",
-    "Nvidia": r"^NVIDIA",
-    "Accenture": r"^ACCENTURE",
-}
 
 
 def load() -> pd.DataFrame:
@@ -83,17 +62,23 @@ def state_shares(filings: pd.DataFrame) -> pd.DataFrame:
     return pd.crosstab(filings["fiscal_year"], filings["state"], normalize="index") * 100
 
 
-def group_employers(names: pd.Series) -> pd.Series:
-    cleaned = names.str.upper().str.replace(r"[^A-Z0-9& ]", "", regex=True).str.strip()
-    grouped = cleaned.str.title()
-    for label, pattern in EMPLOYERS.items():
-        grouped = grouped.mask(cleaned.str.contains(pattern, regex=True), label)
-    return grouped
+def top_parents(filings: pd.DataFrame, year: int, count: int = 12) -> pd.DataFrame:
+    """Filings by parent, split into its main company and the companies it owns.
+
+    Ownership is as of FY2026, so earlier years include companies bought later.
+    """
+    grouped = add_companies(filings[filings["fiscal_year"] == year])
+    owned = grouped["parent"].isin(PARENTS) & ~grouped["company"].isin(MAIN_COMPANIES)
+    kind = owned.map({False: "Main company", True: "Owned companies"}).rename("kind")
+    table = pd.crosstab(grouped["parent"], kind)
+    return table.loc[table.sum(axis=1).nlargest(count).index]
 
 
-def top_employers(filings: pd.DataFrame, year: int, count: int = 12) -> pd.Series:
-    employers = group_employers(filings.loc[filings["fiscal_year"] == year, "employer"])
-    return employers.value_counts().head(count)
+def owned_companies(filings: pd.DataFrame, year: int) -> pd.Series:
+    """Filings by company for every parent that owns more than one."""
+    grouped = add_companies(filings[filings["fiscal_year"] == year])
+    grouped = grouped[grouped["parent"].isin(PARENTS)]
+    return grouped.groupby(["parent", "company"]).size().rename("filings")
 
 
 def first_quarter_share(filings: pd.DataFrame) -> pd.DataFrame:

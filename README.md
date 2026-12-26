@@ -32,9 +32,11 @@ California is still the largest market, but Texas has moved from fourth place to
 
 ## Employers
 
-![Employers with the most data-role filings in FY2026](reports/figures/employers.png)
+![Parent companies with the most data-role filings in FY2026, split into main and owned companies](reports/figures/employers.png)
 
-Large technology companies lead, but Capital One, Walmart, CVS Health and JPMorgan Chase are also among the top 12.
+Large technology companies lead, but Capital One, Walmart, CVS Health, Deloitte and JPMorgan Chase are also among the top 12.
+
+Employers type their own names, so one company can appear under many spellings and legal entities. This project groups them at two levels: company and parent. The difference matters. LinkedIn files for more data roles than the rest of Microsoft, its parent.
 
 ## Reading the Data Correctly
 
@@ -50,6 +52,7 @@ This also affects totals. The same demand now produces fewer filings, so growth 
 
 - These are job offers to workers who need an H-1B, H-1B1 or E-3 visa, not all US hiring.
 - Each filing counts once, although some cover several workers.
+- Employer names are cleaned by rule, and large corporate families are grouped by hand in [`companies.py`](hiring_patterns/companies.py), using ownership at the end of FY2026. Smaller families may still be split.
 - Roles are assigned from job titles, using the rules in [`filings.py`](hiring_patterns/filings.py).
 - Salaries are the base wage offered, or the low end when a range was given. They exclude bonuses and stock.
 
@@ -90,6 +93,7 @@ uv run python -m hiring_patterns.filings
 │   ├── download.py    <- Fetches the official workbooks
 │   ├── extract.py     <- Maps every year's layout to one set of columns
 │   ├── filings.py     <- Removes repeats, cleans values, assigns roles
+│   ├── companies.py   <- Groups employer names by company and parent
 │   ├── analysis.py    <- Summary table behind each chart
 │   └── plots.py       <- Draws the charts
 ├── notebooks          <- Data checks, then the analysis

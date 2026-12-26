@@ -24,9 +24,16 @@ def test_state_shares_sum_to_100(filings):
     assert totals.tolist() == pytest.approx([100] * 12)
 
 
-def test_subsidiaries_are_combined():
-    names = pd.Series(["Facebook, Inc.", "META PLATFORMS, INC", "Wal-Mart Associates, Inc."])
-    assert analysis.group_employers(names).tolist() == ["Meta", "Meta", "Walmart"]
+def test_parent_totals_split_main_and_owned_companies():
+    rows = pd.DataFrame(
+        {
+            "fiscal_year": [2026] * 4,
+            "employer": ["Microsoft Corp", "LinkedIn Corporation", "GITHUB, INC.", "Acme LLC"],
+        }
+    )
+    table = analysis.top_parents(rows, 2026)
+    assert table.loc["Microsoft"].to_dict() == {"Main company": 1, "Owned companies": 2}
+    assert table.loc["Acme"].to_dict() == {"Main company": 1, "Owned companies": 0}
 
 
 def test_first_quarter_share_uses_filing_month():
